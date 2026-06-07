@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍅 番茄钟 - Pomodoro Timer</title>
+<style>
+  :root {
+    --bg: #1a1b2e;
+    --card: #252640;
+    --text: #e8e8f0;
+    --sub: #8b8daa;
+    --work: #ff6b6b;
+    --short-break: #4ecdc4;
+    --long-break: #5b7fff;
+    --ring-bg: #2a2b45;
+    --btn-hover: #303255;
+    --shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .app {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 48px 40px 40px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    width: 420px;
+    max-width: 95vw;
+  }
+
+  /* ---- Tab switcher ---- */
+  .tabs {
+    display: flex;
+    background: var(--ring-bg);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 36px;
+    gap: 2px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 6px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    background: transparent;
+    color: var(--sub);
+    transition: all 0.25s;
+    font-family: inherit;
+  }
+  .tab.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .tab.work.active    { color: var(--work); }
+  .tab.short.active   { color: var(--short-break); }
+  .tab.long.active    { color: var(--long-break); }
+
+  /* ---- Ring timer ---- */
+  .ring-container {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 32px;
+  }
+  .ring-bg {
+    fill: none;
+    stroke: var(--ring-bg);
+    stroke-width: 10;
+  }
+  .ring-fg {
+    fill: none;
+    stroke: var(--work);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    transform-origin: center;
+    transition: stroke-dashoffset 0.5s linear, stroke 0.4s;
+  }
+  .mode-work    .ring-fg { stroke: var(--work); }
+  .mode-short   .ring-fg { stroke: var(--short-break); }
+  .mode-long    .ring-fg { stroke: var(--long-break); }
+
+  .time-display {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .time {
+    font-size: 64px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .status-label {
+    font-size: 13px;
+    color: var(--sub);
+    margin-top: 8px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ---- Controls ---- */
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: var(--ring-bg);
+    color: var(--text);
+  }
+  .btn:hover { background: var(--btn-hover); transform: scale(1.06); }
+  .btn:active { transform: scale(0.95); }
+
+  .btn-play {
+    width: 68px;
+    height: 68px;
+    font-size: 28px;
+    background: var(--work);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(255,107,107,0.4);
+    transition: all 0.2s;
+  }
+  .btn-play:hover { background: #ff5252; transform: scale(1.06); }
+
+  .mode-short  .btn-play { background: var(--short-break); box-shadow: 0 4px 20px rgba(78,205,196,0.4); }
+  .mode-short  .btn-play:hover { background: #3dbdb5; }
+  .mode-long   .btn-play { background: var(--long-break); box-shadow: 0 4px 20px rgba(91,127,255,0.4); }
+  .mode-long   .btn-play:hover { background: #4a6aee; }
+
+  /* ---- Session dots ---- */
+  .sessions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ring-bg);
+    transition: all 0.3s;
+  }
+  .dot.done { background: var(--work); box-shadow: 0 0 8px rgba(255,107,107,0.4); }
+
+  /* ---- Stats ---- */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    font-size: 13px;
+    color: var(--sub);
+  }
+  .stats span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-val { color: var(--text); font-weight: 600; }
+
+  /* ---- Settings ---- */
+  .settings-toggle {
+    background: none;
+    border: none;
+    color: var(--sub);
+    cursor: pointer;
+    font-size: 18px;
+    margin-top: 20px;
+    padding: 6px;
+    transition: color 0.2s;
+  }
+  .settings-toggle:hover { color: var(--text); }
+
+  .settings-panel {
+    display: none;
+    margin-top: 16px;
+    text-align: left;
+  }
+  .settings-panel.show { display: block; }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ring-bg);
+    font-size: 14px;
+  }
+  .setting-row input {
+    width: 64px;
+    padding: 6px 8px;
+    border: 1px solid var(--ring-bg);
+    border-radius: 6px;
+    background: var(--ring-bg);
+    color: var(--text);
+    text-align: center;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .setting-row input:focus {
+    outline: none;
+    border-color: var(--work);
+  }
+  .hint {
+    font-size: 11px;
+    color: var(--sub);
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body class="mode-work">
+
+<div class="app">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab work active" onclick="switchMode('work')">🍅 专注</button>
+    <button class="tab short" onclick="switchMode('short')">☕ 短休息</button>
+    <button class="tab long" onclick="switchMode('long')">🌿 长休息</button>
+  </div>
+
+  <!-- Ring Timer -->
+  <div class="ring-container">
+    <svg viewBox="0 0 260 260" width="260" height="260">
+      <circle class="ring-bg" cx="130" cy="130" r="120"/>
+      <circle class="ring-fg" id="ringFg" cx="130" cy="130" r="120"
+              stroke-dasharray="753.98" stroke-dashoffset="0"/>
+    </svg>
+    <div class="time-display">
+      <div class="time" id="timeDisplay">25:00</div>
+      <div class="status-label" id="statusLabel">准备开始</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn" onclick="reset()" title="重置">⟲</button>
+    <button class="btn btn-play" id="btnPlay" onclick="toggleTimer()" title="开始 / 暂停">▶</button>
+    <button class="btn" onclick="skip()" title="跳过">⏭</button>
+  </div>
+
+  <!-- Session dots -->
+  <div class="sessions" id="sessionDots">
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <span>🍅 完成 <span class="stat-val" id="completedCount">0</span></span>
+    <span>📅 今日 <span class="stat-val" id="todayCount">0</span></span>
+  </div>
+
+  <!-- Settings -->
+  <button class="settings-toggle" onclick="toggleSettings()">⚙</button>
+  <div class="settings-panel" id="settingsPanel">
+    <div class="setting-row">
+      专注时长 (分钟)
+      <input type="number" id="setWork" value="25" min="1" max="120">
+    </div>
+    <div class="setting-row">
+      短休息 (分钟)
+      <input type="number" id="setShort" value="5" min="1" max="60">
+    </div>
+    <div class="setting-row">
+      长休息 (分钟)
+      <input type="number" id="setLong" value="15" min="1" max="60">
+    </div>
+    <div class="setting-row">
+      长休息间隔 (次)
+      <input type="number" id="setInterval" value="4" min="1" max="10">
+    </div>
+    <div class="hint">修改后下次切换模式时生效</div>
+  </div>
+</div>
+
+<script>
+  // ──────────── State ────────────
+  const CIRCUMFERENCE = 2 * Math.PI * 120; // ≈753.98
+
+  let mode = 'work';          // 'work' | 'short' | 'long'
+  let timeLeft = 25 * 60;    // seconds
+  let totalTime = 25 * 60;
+  let running = false;
+  let timerId = null;
+  let sessionsCompleted = 0;  // work sessions in current cycle
+  let totalCompleted = 0;     // lifetime counter (from localStorage)
+  let todayCount = 0;         // today counter
+
+  let config = {
+    work: 25,
+    short: 5,
+    long: 15,
+    longInterval: 4,  // every N work sessions → long break
+  };
+
+  // ──────────── Persistence ────────────
+  const STORAGE_KEY = 'pomodoro_data';
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        config = { ...config, ...data.config };
+        totalCompleted = data.totalCompleted ?? 0;
+        const todayStr = new Date().toLocaleDateString('zh-CN');
+        if (data.date === todayStr) {
+          todayCount = data.todayCount ?? 0;
+        } else {
+          todayCount = 0;
+        }
+      }
+    } catch(e) { /* ignore */ }
+  }
+
+  function saveData() {
+    const todayStr = new Date().toLocaleDateString('zh-CN');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      config,
+      totalCompleted,
+      todayCount,
+      date: todayStr,
+    }));
+  }
+
+  loadData();
+
+  // ──────────── DOM refs ────────────
+  const $time        = document.getElementById('timeDisplay');
+  const $status      = document.getElementById('statusLabel');
+  const $ringFg      = document.getElementById('ringFg');
+  const $btnPlay     = document.getElementById('btnPlay');
+  const $sessionDots = document.getElementById('sessionDots');
+  const $completed   = document.getElementById('completedCount');
+  const $today       = document.getElementById('todayCount');
+  const body         = document.body;
+
+  // ──────────── Render ────────────
+  function fmt(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateRing() {
+    const fraction = timeLeft / totalTime;
+    $ringFg.style.strokeDashoffset = CIRCUMFERENCE * (1 - fraction);
+  }
+
+  function updateDisplay() {
+    $time.textContent = fmt(timeLeft);
+    updateRing();
+    document.title = `🍅 ${fmt(timeLeft)} - 番茄钟`;
+  }
+
+  function updatePlayButton() {
+    $btnPlay.textContent = running ? '⏸' : '▶';
+  }
+
+  function updateStatus(msg) {
+    $status.textContent = msg;
+  }
+
+  function renderSessionDots() {
+    let html = '';
+    for (let i = 0; i < config.longInterval; i++) {
+      html += `<span class="dot${i < sessionsCompleted ? ' done' : ''}"></span>`;
+    }
+    $sessionDots.innerHTML = html;
+  }
+
+  function updateStats() {
+    $completed.textContent = totalCompleted;
+    $today.textContent = todayCount;
+  }
+
+  function refreshAll() {
+    updateDisplay();
+    updatePlayButton();
+    renderSessionDots();
+    updateStats();
+  }
+
+  // ──────────── Timer ────────────
+  function tick() {
+    if (!running) return;
+    timeLeft--;
+    updateDisplay();
+
+    if (timeLeft <= 0) {
+      finish();
+    }
+  }
+
+  function startTimer() {
+    running = true;
+    updatePlayButton();
+    updateStatus(mode === 'work' ? '专注中...' : mode === 'short' ? '休息中...' : '深度放松...');
+    timerId = setInterval(tick, 1000);
+  }
+
+  function pauseTimer() {
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    updatePlayButton();
+    updateStatus('已暂停');
+  }
+
+  function toggleTimer() {
+    if (running) {
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  }
+
+  function finish() {
+    pauseTimer();
+    playSound();
+
+    if (mode === 'work') {
+      sessionsCompleted++;
+      totalCompleted++;
+      todayCount++;
+      saveData();
+
+      if (sessionsCompleted >= config.longInterval) {
+        sessionsCompleted = 0;
+        switchMode('long');
+      } else {
+        switchMode('short');
+      }
+      showNotification('🍅 专注完成！', '休息一下吧，你做得很好~');
+    } else {
+      switchMode('work');
+      const msg = mode === 'short' ? '休息结束，继续加油！' : '充满能量，开始新一轮吧！';
+      showNotification('⏰ 时间到！', msg);
+    }
+    refreshAll();
+  }
+
+  function reset() {
+    pauseTimer();
+    timeLeft = totalTime;
+    updateDisplay();
+    updateStatus('准备开始');
+  }
+
+  function skip() {
+    pauseTimer();
+    finish();
+  }
+
+  // ──────────── Mode switching ────────────
+  function switchMode(newMode) {
+    mode = newMode;
+    pauseTimer();
+
+    // Read config from input fields if settings are open
+    config.work = parseInt(document.getElementById('setWork').value) || 25;
+    config.short = parseInt(document.getElementById('setShort').value) || 5;
+    config.long = parseInt(document.getElementById('setLong').value) || 15;
+    config.longInterval = parseInt(document.getElementById('setInterval').value) || 4;
+
+    if (mode === 'work')      totalTime = config.work * 60;
+    else if (mode === 'short') totalTime = config.short * 60;
+    else                       totalTime = config.long * 60;
+
+    timeLeft = totalTime;
+
+    // Body class for coloring
+    body.className = mode === 'work' ? 'mode-work' :
+                     mode === 'short' ? 'mode-short' : 'mode-long';
+
+    // Tab styles
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelector(`.tab.${mode}`).classList.add('active');
+
+    // Status
+    if (mode === 'work')      updateStatus('准备专注');
+    else if (mode === 'short') updateStatus('短暂休息');
+    else                       updateStatus('深度放松');
+
+    updateDisplay();
+    updatePlayButton();
+    renderSessionDots();
+    saveData();
+  }
+
+  // ──────────── Notifications ────────────
+  function showNotification(title, body) {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '🍅' });
+    }
+  }
+
+  function requestNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+
+  // ──────────── Sound ────────────
+  function playSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // Play a pleasant chime-like sequence
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.15);
+        osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+      });
+    } catch(e) { /* Web Audio not available */ }
+  }
+
+  // ──────────── Settings ────────────
+  function toggleSettings() {
+    const panel = document.getElementById('settingsPanel');
+    panel.classList.toggle('show');
+    if (panel.classList.contains('show')) {
+      document.getElementById('setWork').value = config.work;
+      document.getElementById('setShort').value = config.short;
+      document.getElementById('setLong').value = config.long;
+      document.getElementById('setInterval').value = config.longInterval;
+    }
+  }
+
+  // ──────────── Keyboard shortcuts ────────────
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) {
+      e.preventDefault();
+      toggleTimer();
+    } else if (e.code === 'KeyR' && e.target === document.body) {
+      e.preventDefault();
+      reset();
+    }
+  });
+
+  // ──────────── Init ────────────
+  requestNotificationPermission();
+  renderSessionDots();
+  updateDisplay();
+  updateStats();
+  updatePlayButton();
+</script>
+</body>
+</html>

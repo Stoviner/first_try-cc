@@ -1,0 +1,29 @@
+{
+  "name": "apple-pomodoro",
+  "version": "1.0.0",
+  "description": "Apple-style Pomodoro Timer",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.pomodoro.apple-style",
+    "productName": "Pomodoro",
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "Pomodoro.exe"
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^34.5.6",
+    "electron-builder": "^26.15.0"
+  }
+}

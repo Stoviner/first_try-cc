@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>番茄钟</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 窗口拖拽区域 -->
+<div id="drag-bar">
+  <div class="window-dots">
+    <span class="dot dot-red" id="btnClose"></span>
+    <span class="dot dot-yellow" id="btnMin"></span>
+    <span class="dot dot-green" id="btnPin"></span>
+  </div>
+  <span class="mode-label">🍅 专注</span>
+  <div class="bar-actions">
+    <button class="icon-btn" id="btnTheme" title="切换深色/浅色">🌓</button>
+  </div>
+</div>
+
+<!-- 主内容 -->
+<div class="content">
+
+  <!-- 模式切换 -->
+  <div class="segmented-control">
+    <button class="seg-btn active" data-mode="work">专注</button>
+    <button class="seg-btn" data-mode="short">短休</button>
+    <button class="seg-btn" data-mode="long">长休</button>
+  </div>
+
+  <!-- 环形进度条 -->
+  <div class="ring-container">
+    <svg viewBox="0 0 200 200" class="ring-svg">
+      <circle class="ring-bg" cx="100" cy="100" r="88"/>
+      <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="88"/>
+    </svg>
+    <div class="time-display">
+      <span class="time-text" id="timeText">25:00</span>
+      <span class="status-text" id="statusText">准备开始</span>
+    </div>
+  </div>
+
+  <!-- 控制按钮 -->
+  <div class="controls">
+    <button class="ctrl-btn btn-reset" id="btnReset" title="重置">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polyline points="1 4 1 10 7 10"/>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn btn-play" id="btnPlay" title="开始">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" id="iconPlay">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn btn-skip" id="btnSkip" title="跳过">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <polygon points="13 2 3 14 12 14 12 22 22 10 12 2 12 10"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 进度点 -->
+  <div class="dots-row" id="dotsRow">
+    <span class="progress-dot"></span>
+    <span class="progress-dot"></span>
+    <span class="progress-dot"></span>
+    <span class="progress-dot"></span>
+  </div>
+
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
